@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **清单页底部的 Star 链接换成一句小字请求**：由裸的 `★ 在 GitHub 上 Star` 改为「如果帮到了你，请在 GitHub 点个 Star —— 这对我们真的很重要，谢谢！」（英 / 俄同步）。整行仍是一个普通 `<a target="_blank" rel="noreferrer noopener">`，不点击就不会打开任何页面，插件自身仍不发任何请求（R11）；位置、字号与半透明样式不变。
+
 ### Docs
 
 - **`skills/` 移除收尾**：`skills/release/SKILL.md` 里的「发版前交付自查」A–F 完整细则（含一键自查脚本与留痕要求）已迁入 `docs/release.md` 的「发版前交付自查（闸门）」；`skills/docs/SKILL.md` 的「更新文件 / 更新日志」默认文件集与三条强制同步已迁入 `AGENTS.md` §1.5，并在路由表加了对应入口。仓库内对 `skills/` 的流程引用全部改指 `docs/release.md` / `AGENTS.md`（R20/R21），该目录不再进仓库与 npm 包。插件行为与离线断言数不变（821）。

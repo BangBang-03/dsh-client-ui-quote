@@ -679,12 +679,15 @@ const starNode = Array.isArray(healthFooter?.props?.children)
 	? healthFooter.props.children.find((node) => node?.props?.className === "dshq-list-star")
 	: null;
 const starLink = Array.isArray(starNode?.props?.children) ? starNode.props.children[0] : starNode?.props?.children;
+const starText = String(starLink?.props?.children);
 check(
 	"the footer carries one quiet link to the repository",
 	starLink?.type === "a" &&
 		starLink?.props?.href === "https://github.com/BangBang-03/dsh-client-ui-quote" &&
 		starLink?.props?.target === "_blank" &&
-		String(starLink?.props?.children).includes("Star"),
+		starText.includes("GitHub") &&
+		starText.includes("Star") &&
+		starText.includes("谢谢"),
 	JSON.stringify(starLink?.props)
 );
 check(
