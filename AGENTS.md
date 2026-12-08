@@ -40,8 +40,8 @@
 
 | # | 红线 | 为什么 | 违规长什么样 |
 | --- | --- | --- | --- |
-| R16 | `npm test` 全绿才算改完；新增行为必须带断言；**不许删断言或放宽断言换绿** | 821 组离线断言是唯一的回归网；这条线断过一次——文档里的断言数曾经三处互相矛盾 | 注释掉失败断言、`try {} catch {}` 吞掉、把期望值改成实际值 |
-| R17 | 数字以实跑为准：check **12** 组 + capsule **582** + panel **176** + host **51** = **821**；**凡写到断言数的文件必须同改**——`README.md`、`docs/README.en.md`、`docs/design.md`、`docs/testing.md`、`docs/release.md`、`docs/distribution.md`、`test/README.md`、`CONTRIBUTING.md`、`.github/workflows/README.md`、`.github/pull_request_template.md`、CHANGELOG 当轮小节；改完用 `grep -rn "离线断言" --include=*.md .` 复核 | 断言数是对外承诺的一部分，同类对比也引用它 | 手写一个新数字；只改一处 |
+| R16 | `npm test` 全绿才算改完；新增行为必须带断言；**不许删断言或放宽断言换绿** | 828 组离线断言是唯一的回归网；这条线断过一次——文档里的断言数曾经三处互相矛盾 | 注释掉失败断言、`try {} catch {}` 吞掉、把期望值改成实际值 |
+| R17 | 数字以实跑为准：check **12** 组 + capsule **589** + panel **176** + host **51** = **828**；**凡写到断言数的文件必须同改**——`README.md`、`docs/README.en.md`、`docs/design.md`、`docs/testing.md`、`docs/release.md`、`docs/distribution.md`、`test/README.md`、`CONTRIBUTING.md`、`.github/workflows/README.md`、`.github/pull_request_template.md`、CHANGELOG 当轮小节；改完用 `grep -rn "离线断言" --include=*.md .` 复核 | 断言数是对外承诺的一部分，同类对比也引用它 | 手写一个新数字；只改一处 |
 | R18 | 新增 DOM API 先补 `test/dom.mjs` 垫片；新增宿主契约要在 README「已知限制」写出处（app.asar 或真机实测版本） | 否则 `capsule.mjs` 在 Node 里直接挂；没有出处的契约下个版本就会静默失效 | 用 `TreeWalker`/`CSS.highlights`/`Range` 但不垫片；「应该就是这样」 |
 | R19 | 范围红线：不做图片/截图引用、不做 Topic 系统、不做常显大块引用、不做翻译/改写类选区动作、不做原地编辑已发送消息（DSH 没有 API，只能追加修订） | 主线是「文本引用 + 坐标 + 发送后的管理」；每加一条支线都会冲淡它 | 「顺手」把插件做成笔记/标注平台 |
 | R20 | 分支：**GitHub 只有一个长期分支 `main`**，它同时是默认分支、开发线与发版线；不要新建长期 `lab` 分支，也不要把 `main` 当"待验收区"再往回拷。已推送的 `main` 不 amend / 不 rebase / 不 `push --force`；入库的 `package.json` 不能是 `-lab.N` 之类的预发布号（CI 已不再产生，出现即为手误） | 双分支时代（≤0.12.9）每次发版要按顺序搬三个 ref、维持 ff 祖先关系，而"main 是备份"的理由不成立（同一远端一起丢）；产物身份本来就由标签与 dist-tag 表达，第二个长期分支没承载额外信息 | 重新引入 lab/dev 长期分支；amend 已推的 main；把 `-lab.N` 版本号提交进仓库 |
@@ -79,12 +79,12 @@
 
 | 要改的东西 | 主入口（行号锚点） | 连带 | 断言 |
 | --- | --- | --- | --- |
-| 浮层菜单 / 评论框 / 提交 | `ensureBar` 4670、`renderMenu` 4702、`renderComment` 4752、`commit` 5059、`close` 5010、`toast` 5037 | `STYLE_TEXT` 546、`applyTheme` 4629、`position` 4840 | capsule「where the selection menu sits」「comment box」 |
+| 浮层菜单 / 评论框 / 提交 | `ensureBar` 4670、`renderMenu` 4702、`renderComment` 4752、`commit` 5059、`close` 5010、`toast` 5037、`quotableSession`（宿主准入） | `STYLE_TEXT` 546、`applyTheme` 4629、`position` 4840 | capsule「where the selection menu sits」「comment box」「宿主准入」 |
 | 选区识别（正文/预览/终端/diff/代码块） | `readSelection` 1198；`previewPathOf` 1095、`diffPathOf` 1129、`chatCodeBlockOf` 1072 | `PREVIEW_SELECTORS` 403、`closestAny`、`TERMINAL_SELECTOR` 404、`DIFF_SELECTORS` 411 | capsule「code quotes」「diff selection」 |
 | 芯片插入（原生 → 事件 → 文本兜底） | `ensureSource` 1844、`insertionFace` 1923、`insertChip` 1972 | `chipRef` 1751、`chipLabel` 1759、`SOURCE_NAME` 453 | check「reference source」、capsule 的芯片插入段 |
 | 线格式（写入 / 回读） | `quoteBlock` 1578、`splitQuoteRuns` 1626 | `QUOTE_MARK` 316、`COMMENT_MARK` 325、`REPLY_MARK` 336、`REF_PREFIX` 353、`escapeBodyLine` 1327 | capsule「the wire line」「marker-shaped body lines」 |
 | 坐标（生成 / 解码 / 落库 / 迁移） | `encodeQuoteRef` 1493、`decodeQuoteRef` 1519、`saveSource` 2836、`sourceFor` 2892 | `REF_LINE` 360、`SOURCE_KEY` 494、`migrateSources` 2774 | capsule「the same sentence from two rows」「migration」「two windows」 |
-| 发送后胶囊 | `capsuleFor` 2171、`isQuoteRun` 2129、`isHostQuote` / `splitDecodedQuote`（官方 `message-quotes` 的 `[data-quote-preview]`）、`enhance` 4157、`installCapsules` 4292、`rescanCapsules`（install / 窗口唤醒重扫） | `CAPSULE_STYLE_TEXT` 596、`onCapsuleMutations` 4214、`onCapsuleWake` | capsule 的胶囊段（多引用/重渲染/消息删除/卸载/窗口唤醒重扫、宿主解码引用/原生引用） |
+| 发送后胶囊 | `capsuleFor` 2171、`isQuoteRun` 2129、`isHostQuote` / `hostQuoteTextOf` / `splitDecodedQuote`（官方 `message-quotes` 的 `[data-quote-preview]`）、`enhance` 4157、`installCapsules` 4292、`rescanCapsules`（install / 窗口唤醒重扫） | `CAPSULE_STYLE_TEXT` 596、`onCapsuleMutations` 4214、`onCapsuleWake` | capsule 的胶囊段（多引用/重渲染/消息删除/卸载/窗口唤醒重扫、宿主解码引用/原生引用/摘要 chrome） |
 | 原文高亮 + 序号 | `paintAnchors` 4007、`rangeForQuote` 3957、`quoteHighlightSupported` 3982、`clearQuoteHighlight` 3997、`clearSpentSources`（回合尾 `data-dshq-turn` 后标 `spent`）、`retractChipSource` / `restoreChipSource` / `setChipRetracted`、`capsuleJumpKeys` / `refInTranscript`（迟到的转正与发送缝隙）、`quoteTextFor` / `fullQuoteKeysOf` / `rememberQuoteText`（完整原文按 ref + 原文作键）、`sourceWordingOf` / `sourceWordingMatches`（同 ref 多句只处理目标那句）、`onVisibilityMutations`（隐藏页签/侧栏重新出现时补画） | `QUOTE_HIGHLIGHT`（`dshq-quote`）、`SOURCE_HIGHLIGHT` 4876、`ANCHOR_LIMIT` 2325、`saveSource` 的 `chip` / `spent` 标记、`promoteSource` / `dropSourceMarks`、`capsuleOnSourcePage`、`keepHighlight` 配置 | capsule「source-side highlight helpers」「草稿芯片删掉后标记收回」「回合结束收回」「胶囊已在页面时迟到的转正自愈」「多对话 / 多页签」「同一行多句草稿引用」+ `test/dom.mjs` 的 Range |
 | 悬停卡片（胶囊 + 输入框芯片） | `ensurePopover`、`fillPopover`、`placePopover`、`wireChips` | `chipInfoFor`、`CHIP_LIMIT`、`quoteRowMarkdown`（卡片的「复制为 Markdown」载荷） | capsule「the hover card」「the composer chip」 |
 | 跳回原文 | `jumpToSource` 3442、`searchSourceRow` 3360、`alignRow` 3283、`landRow` 3308 | `JUMP_*` 442-445、`markJumpLost` 3416 | capsule「jump」整套 |
@@ -103,8 +103,8 @@
 | 装配与槽位注册 | `apply` 7265、`QuoteSelection` 5820、`inject` 7156 | 晚到服务用 `ctx.inject([...])`（7404）；**不要**改 bundle 的 `inject` 数组除非真加了必需服务 | check 全篇（槽位/词典/渲染 null） |
 | 词条 / 插件页文案 | `zh` 54、`en` 138、`ru` 239；`locale/zh.json`、`locale/en.json`、`locale/ru.json`；`package.json` description | README 功能表与首屏 | check「dictionaries」「locale metadata」 |
 | 清单与打包契约 | `package.json`（`files` / `exports` / `dsh` / `icon` / `engines`）、`cordis.patch.yml`、`icon.svg` | `docs/design.md`「声明（package.json）」 | check「manifest」「bundle patch」「exports」「icon」 |
-| 推送 / 发版流程 | `docs/release.md`（`link` / `stable`、推送通道、发布运维） | 工作区根 `promote.ps1`、`.github/workflows/publish.yml`、该文档的**发版前六组交付自查**；分支与通道见 R20/R21 | `npm test` 821 + 远端 `main`/标签一致 + 六组自查结论 |
-| 文档同步（「更新文件 / 更新文档 / 更新日志」） | §1.5 的默认文件集 | R15/R16/R17、`docs/release.md` 的 B3 | `npm test` 821 + `git show --stat HEAD` 的文件集合 |
+| 推送 / 发版流程 | `docs/release.md`（`link` / `stable`、推送通道、发布运维） | 工作区根 `promote.ps1`、`.github/workflows/publish.yml`、该文档的**发版前六组交付自查**；分支与通道见 R20/R21 | `npm test` 828 + 远端 `main`/标签一致 + 六组自查结论 |
+| 文档同步（「更新文件 / 更新文档 / 更新日志」） | §1.5 的默认文件集 | R15/R16/R17、`docs/release.md` 的 B3 | `npm test` 828 + `git show --stat HEAD` 的文件集合 |
 
 ### 2.2 按症状找位置
 
@@ -147,7 +147,7 @@
 | `icon.svg` | 插件页卡片图标（相对路径、≤ 256 KiB、realpath 必须留在包内） |
 | `locale/*.json` | 插件页卡片文案（zh / en / ru）；`en.json` 是扫描锚点 |
 | `test/check.mjs` | 12 组：manifest、导出、图标、词典、槽位注册、`codec.serialize`、无强制 peer、截图被 README 引用 |
-| `test/capsule.mjs` | 582 组：输入框 → 发送后（线格式、胶囊、卡片、跳回、复制为 Markdown、高亮、草稿条、隐藏侧聊 / fork / better（含侧聊草稿的芯片注入）、徽章、diff） |
+| `test/capsule.mjs` | 589 组：输入框 → 发送后（线格式、胶囊、卡片、跳回、复制为 Markdown、高亮、草稿条、隐藏侧聊 / fork / better（含侧聊草稿的芯片注入）、宿主准入、官方 surface 摘要 chrome、徽章、diff） |
 | `test/panel.mjs` | 176 组：清单页（解析、搜索、导出、单条复制 Markdown、读取、注册、审阅、JSON、本机索引、线程回流、底部 Star 链接） |
 | `test/host.mjs` | 51 组：宿主半（标签 / 隐性上下文种子（收口回合 + 空 system 头）/ 截断超长单条消息 / 空日志兜底 / 切点与 descriptor 顺序 / `agents.create` 参数 / 探针 / 围栏 / 路由注册与卸载） |
 | `test/dom.mjs` | 最小 DOM / MutationObserver / Range / localStorage 垫片；新 API 先补这里 |

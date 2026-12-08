@@ -51,13 +51,13 @@
 
 ## 安装
 
-要求 DSH ≥ 0.2.0-rc.2 的 **web / 桌面**客户端（`engines.dsh` 只有下限、没有上限，0.2.2-rc.1 已复核）。稳定版当前 **0.14.4**。
+要求 DSH ≥ 0.2.0-rc.2 的 **web / 桌面**客户端（`engines.dsh` 只有下限、没有上限，0.2.2-rc.5 源码核对）。稳定版当前 **0.14.5**。
 
 ```bash
 dsh plugin --profile desktop add dsh-client-ui-quote
 ```
 
-开发时用 `dsh plugin --profile desktop add link:<clone-path>`，改完刷新即生效；日常运行请用 npm 包。手工注册时把 `"dsh-client-ui-quote": "^0.14.4"` 写进 profile 的 `dependencies`、`dsh.profile.bundles` 追加同名条目再重启（包自带 `cordis.patch.yml`，不用手写 loader）；卸载就是移除这两处。完整流程见 [`docs/release.md`](docs/release.md)。
+开发时用 `dsh plugin --profile desktop add link:<clone-path>`，改完刷新即生效；日常运行请用 npm 包。手工注册时把 `"dsh-client-ui-quote": "^0.14.5"` 写进 profile 的 `dependencies`、`dsh.profile.bundles` 追加同名条目再重启（包自带 `cordis.patch.yml`，不用手写 loader）；卸载就是移除这两处。完整流程见 [`docs/release.md`](docs/release.md)。
 
 ## 目录结构
 
@@ -67,7 +67,7 @@ dsh plugin --profile desktop add dsh-client-ui-quote
 | --- | --- |
 | `lib/` | 插件两个出口：`client.js` 承载客户端全部功能，`index.js` 是宿主半、只做隐藏侧聊线程。见 [`lib/README.md`](lib/README.md)。 |
 | `locale/` | 插件页卡片的 zh / en / ru 元数据；界面词条在 `client.js` 的词典里。见 [`locale/README.md`](locale/README.md)。 |
-| `test/` | 四套离线断言（821 组）、DOM 垫片与真浏览器版。见 [`test/README.md`](test/README.md)。 |
+| `test/` | 四套离线断言（828 组）、DOM 垫片与真浏览器版。见 [`test/README.md`](test/README.md)。 |
 | `docs/` | 设计、自检、发布、市场材料与英文版。见 [`docs/README.md`](docs/README.md)。 |
 | `docs/screenshots/` | 本页「界面」一节用到的截图与轮播 GIF。见 [`docs/screenshots/README.md`](docs/screenshots/README.md)。 |
 | `submission/` | 插件市场投稿条目。见 [`submission/README.md`](submission/README.md)。 |
@@ -95,16 +95,16 @@ dsh plugin --profile desktop add dsh-client-ui-quote
 
 ```bash
 node --check lib/client.js
-npm test          # check + capsule + panel + host，821 组
+npm test          # check + capsule + panel + host，828 组
 ```
 
-合计 **821 组**（check 12 + capsule 582 + panel 176 + host 51），`npm test` 全绿；`.github/workflows/test.yml` 在每次 push / PR 上用 Node 18/20/22 各跑一遍。真浏览器版 `test/capsule.html` 共 51 项。四套断言各自覆盖什么、怎么跑、坑在哪，见 [`docs/testing.md`](docs/testing.md)。
+合计 **828 组**（check 12 + capsule 589 + panel 176 + host 51），`npm test` 全绿；`.github/workflows/test.yml` 在每次 push / PR 上用 Node 18/20/22 各跑一遍。真浏览器版 `test/capsule.html` 共 51 项。四套断言各自覆盖什么、怎么跑、坑在哪，见 [`docs/testing.md`](docs/testing.md)。
 
 ## 兼容性
 
 | 运行面 | 版本 | 约定与适配 |
 | --- | --- | --- |
-| DSH 宿主 | `>=0.2.0-rc.2`（0.2.2-rc.1 实测复核） | 只有下限、不写上界；每个宿主契约都按「探测 → 缺失即降级」处理，不假设存在 |
+| DSH 宿主 | `>=0.2.0-rc.2`（0.2.2-rc.1 实测复核、0.2.2-rc.5 源码核对） | 只有下限、不写上界；每个宿主契约都按「探测 → 缺失即降级」处理，不假设存在 |
 | Node（宿主半 + 离线断言） | `>=18`；CI 跑 18 / 20 / 22 | 宿主半只用 Node 内置模块与 `ctx.get`；`AbortSignal.timeout` 缺失时退化为无超时，仍能建线程；插件本身零运行期依赖 |
 | 渲染引擎 | DSH 自带 Chromium（Electron 桌面端 / web profile） | 语言基准是 ES2020（`?.`、`??`），**刻意不用** `structuredClone`、`Array.prototype.at`、`Object.hasOwn`、`String.replaceAll`、`findLast` 等更新 API |
 | CSS 特性 | `color-mix()` 需 Chromium 111+；`:has()` 需 105+ | 两者只影响观感：样式表里**每一处** `color-mix()` 前面都留了 `rgba()` 兜底；`:has()` 只用于侧聊页空态显隐，缺失时最多多一层空态文字，不影响引用功能 |
@@ -116,9 +116,9 @@ npm test          # check + capsule + panel + host，821 组
 
 ## 已知限制
 
-- **DSH 兼容是开区间**：`engines.dsh` 为 `>=0.2.0-rc.2`，只有下限（0.2.2-rc.1 复核通过）。宿主改内部接口时表现为静默降级，升级后请跑 `npm test` 与一次侧聊探针；**不要写上界**，否则下一次 rc 会被 DSH 直接禁用。
-- **依赖宿主内部契约**（app.asar 0.2.1-rc.3 首次实测、0.2.2-rc.1 复核）：客户端依赖 `conversation.input.overlay`、`inputTriggers.registerSource`、`insertReference` / `consumeToken`、scoped `slash/input-insert-reference`、`sessions.fork` / `sessions.retain`、`sidebarRightTabs` / `sidebarRight.openResource`、`reference-chip`、`conversation.chat.turnTail`；宿主半依赖 `webServer.register` / `connection.requestRejection` / `agents.create` / `subagent/descriptor` v3。缺哪一项就按回退链降级，不会让插件整体挂掉。
-- **与官方 `dsh-message-quotes` 的关系**：DSH 0.2.2 自带「引用文本」选区和 blockquote 展示。官方引用由宿主渲染，本插件不二次包装；我们自己发出的引用（带 `❝`）在官方解码后的 `[data-quote-preview]` 里仍会被识别成胶囊。官方那条只带原文、不带坐标，因此不参与原文高亮与跳回。选区上两个入口并存：官方是单一纯引用，我们的浮层带评论 / 添加到对话 / 侧边对话与坐标；目前没有把两个入口合并成一套 UI。
+- **DSH 兼容是开区间**：`engines.dsh` 为 `>=0.2.0-rc.2`，只有下限（0.2.2-rc.5 源码核对）。宿主改内部接口时表现为静默降级，升级后请跑 `npm test` 与一次侧聊探针；**不要写上界**，否则下一次 rc 会被 DSH 直接禁用。
+- **依赖宿主内部契约**（app.asar 0.2.1-rc.3 首次实测、0.2.2-rc.5 源码核对）：客户端依赖 `conversation.input.overlay`、`inputTriggers.registerSource`、`insertReference` / `consumeToken`、scoped `slash/input-insert-reference`、`sessions.fork` / `sessions.retain`、`sidebarRightTabs` / `sidebarRight.openResource`、`reference-chip`、`conversation.chat.turnTail`；宿主半依赖 `webServer.register` / `connection.requestRejection` / `agents.create` / `subagent/descriptor` v3。缺哪一项就按回退链降级，不会让插件整体挂掉。
+- **与官方 `dsh-message-quotes` 的关系**：DSH 0.2.2 自带「引用文本」选区和 blockquote 展示。官方引用由宿主渲染，本插件不二次包装；我们自己发出的引用（带 `❝`）在官方解码后的 `[data-quote-preview]` 里仍会被识别成胶囊。0.2.2-rc.5 的 `QuotePreview` 在带 summary / removal 时会同时渲染摘要 label 和移除按钮，本插件优先读内层 `[data-quote-preview-text]`，不会把 chrome 当正文；宿主在不可继续的子代理里隐藏官方引用动作时，本插件也不弹浮层。官方那条只带原文、不带坐标，因此不参与原文高亮与跳回。选区上两个入口并存：官方是单一纯引用，我们的浮层带评论 / 添加到对话 / 侧边对话与坐标；目前没有把两个入口合并成一套 UI。
 - **隐藏线程的种子形状是硬契约**：一个收口回合（`turn/start` → `step/start` → 空 `system/message` 头 → 隐性上下文 → `step/end` → `turn/end`）+ `subagent/descriptor`；第一个 surface 节点必须是 system 头，descriptor 必须排在继承切点之后，否则历史打不开（`subagent/not-resumable`）。客户端用形状版本戳只复用自己建过的线程，旧线程点一次即重建。
 - **「改这条引用」是追加，不是原地编辑**：DSH 的 transcript 只追加、没有编辑 API；修订发出一条新引用，旧胶囊挂 `已修订`（本机 `localStorage`，按 `ref + 原文` 归一键，上限 60 条）。
 - **线格式只增不改**：`> ❝ …` / `> ❞ …` / `> ※ 指令：…` / `> ※ 引自第 N 轮 · 助手 │q1:…`；标记形状的正文会转义，旧消息没有转义层仍按旧规则读。代码引用靠首行围栏识别，收尾围栏必须成对。

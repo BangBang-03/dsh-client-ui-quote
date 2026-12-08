@@ -320,6 +320,11 @@ check(
 	JSON.stringify(testing.splitQuoteRuns("> ❝ \\❞ 其实是正文"))
 );
 check(
+	"a native `> ` blank line and trailing space still parse as the same quote",
+	testing.splitQuoteRuns("> ❝ 第一行\n> \n> 第二行 ")?.[0]?.quote === "第一行\n\n第二行",
+	JSON.stringify(testing.splitQuoteRuns("> ❝ 第一行\n> \n> 第二行 "))
+);
+check(
 	"the quote list keeps a fence-shaped quote whole too",
 	testing.quoteRowsFromEntries([
 		{
@@ -2657,6 +2662,47 @@ try {
 
 	dom.document.selection = null;
 	dom.document.dispatch("keydown", { key: "Escape", isComposing: false, target: firstPane.run });
+
+	// DSH 0.2.2-rc.5 hides its own Quote action when the host no longer admits
+	// quotes in a session. The bar follows the same two facts (removed / not
+	// continuable); a host that exposes no session snapshot keeps the old,
+	// unconditional behaviour. `parentAvailable` is not part of the host's
+	// `SessionSnapshot` (`subagent` carries `address` only), so it must not gate.
+	const opensFor = (sessionId, snapshot) => {
+		bindingImpl = () => ({ session: { getSnapshot: () => snapshot } });
+		selectIn(pane(sessionId, "准入测试").run, "准入测试");
+		return barOf()?.dataset.visible === "true";
+	};
+	check(
+		"a removed session never opens the bar",
+		opensFor("session-admission-removed", { removed: true }) === false,
+		JSON.stringify({ removed: true })
+	);
+	check(
+		"a non-continuable subagent never opens the bar",
+		opensFor("session-admission-isolated", { subagent: { address: { mode: "isolated" } } }) === false,
+		JSON.stringify({ mode: "isolated" })
+	);
+	check(
+		"a one-shot subagent never opens the bar",
+		opensFor("session-admission-one-shot", { subagent: { address: { mode: "one-shot" } } }) === false,
+		JSON.stringify({ mode: "one-shot" })
+	);
+	check(
+		"a continuable subagent with only the documented address still opens the bar",
+		opensFor("session-admission-continuable", { subagent: { address: { mode: "continuable" } } }) === true,
+		JSON.stringify({ parentAvailable: "absent" })
+	);
+	check(
+		"a continuable subagent is not gated by an unpublished parent field",
+		opensFor("session-admission-parent-field", {
+			subagent: { address: { mode: "continuable" }, parentAvailable: false }
+		}) === true,
+		JSON.stringify({ parentAvailable: false })
+	);
+	bindingImpl = () => null;
+	dom.document.selection = null;
+	dom.document.dispatch("keydown", { key: "Escape", isComposing: false, target: firstPane.run });
 }
 
 /* ------------------------------------------------------------------ *
@@ -4444,14 +4490,14 @@ check(
 		JSON.stringify([testing.sideChatPhase({ openState: "open", blank: true }), testing.sideChatPhase({ openState: "open", blank: true, promptAttempted: true })])
 	);
 	check(
-		"the page settles while the child opens or its parent is unresolved",
+		"the page settles only while the child opens",
 		testing.sideChatPhase({ openState: "loading" }) === "settling" &&
-			testing.sideChatPhase({ openState: "open", subagent: { address: { mode: "continuable" } } }) === "settling" &&
-			testing.sideChatPhase({ openState: "open", subagent: { address: { mode: "continuable" }, parentAvailable: true } }) === "active",
+			testing.sideChatPhase({ openState: "open" }) === "active" &&
+			testing.sideChatPhase({ openState: "open", subagent: { address: { mode: "continuable" } } }) === "active",
 		JSON.stringify([
 			testing.sideChatPhase({ openState: "loading" }),
-			testing.sideChatPhase({ openState: "open", subagent: { address: { mode: "continuable" } } }),
-			testing.sideChatPhase({ openState: "open", subagent: { address: { mode: "continuable" }, parentAvailable: true } })
+			testing.sideChatPhase({ openState: "open" }),
+			testing.sideChatPhase({ openState: "open", subagent: { address: { mode: "continuable" } } })
 		])
 	);
 	const provider = pageProviders.find((entry) => entry.protocol === "quote-sidechat");
@@ -4515,10 +4561,21 @@ check(
 	surface.setAttribute("data-quote-preview", "");
 	// The marker is an SVG in the real host, so it contributes no text.
 	surface.append(dom.document.createElement("span"));
+	// DSH 0.2.2-rc.5 can put a summary label and a remove control inside the
+	// same surface. Only `[data-quote-preview-text]` is the excerpt; the rest is
+	// chrome and must never reach `splitDecodedQuote`.
+	const label = dom.document.createElement("span");
+	label.setAttribute("aria-hidden", "true");
+	label.textContent = "引用";
+	surface.append(label);
 	const source = dom.document.createElement("span");
 	source.className = "source";
+	source.setAttribute("data-quote-preview-text", "");
 	source.textContent = hostDecoded;
 	surface.append(source);
+	const remove = dom.document.createElement("button");
+	remove.textContent = "移除这条引用";
+	surface.append(remove);
 	quoteHost.append(surface);
 
 	// A native DSH quote is the same surface shape but never carries our marks.
@@ -4548,6 +4605,11 @@ check(
 		quoteHost.querySelector(".dshq-cap-quote")?.textContent === "宿主解码后的原话" &&
 			quoteHost.querySelector(".dshq-cap-comment")?.textContent === "宿主解码后的评论",
 		JSON.stringify(quoteHost.querySelector(".dshq-cap-quote")?.textContent) + " / " + JSON.stringify(quoteHost.querySelector(".dshq-cap-comment")?.textContent)
+	);
+	check(
+		"the capsule reads the excerpt span, not the surface's summary chrome",
+		quoteHost.querySelector(".dshq-cap-quote")?.textContent === "宿主解码后的原话",
+		JSON.stringify(quoteHost.querySelector(".dshq-cap-quote")?.textContent)
 	);
 	check(
 		"the inner text run is not painted twice",
