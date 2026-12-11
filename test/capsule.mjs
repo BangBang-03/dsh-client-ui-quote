@@ -117,6 +117,8 @@ let nativeForkImpl = async (opts) => {
 	return "session-native-default";
 };
 let bindingImpl = () => null;
+/** Set by the merged-surface test; null keeps the floating bar in charge. */
+let uiConversationStub = null;
 // Hidden side threads are read through a subagent address, so the harness
 // records what `retain` was handed; the session-list scan reads byId.
 const sessionReads = [];
@@ -151,6 +153,7 @@ exports_.apply({
 			return { input: { shell: (sessionId) => shells.get(sessionId) ?? null } };
 		}
 		if (name === "sessions") return sessionsStub;
+		if (name === "uiConversation") return uiConversationStub ?? undefined;
 		if (name === "sidebarRight") {
 			return {
 				openResource(address, options) {
@@ -2703,6 +2706,107 @@ try {
 	bindingImpl = () => null;
 	dom.document.selection = null;
 	dom.document.dispatch("keydown", { key: "Escape", isComposing: false, target: firstPane.run });
+
+	// ---- the merged host surface ------------------------------------------
+	// `conversation.chat.text-interaction` is a keyed slot: the official
+	// message-quotes entry holds `quote` at priority 0, our entry shadows it at
+	// -1 and must paint the official cell back itself.
+	const mergedSlot = registered.find((entry) => entry.spec.name === "conversation.chat.text-interaction");
+	check(
+		"the host quote surface is shadowed at key quote, priority -1",
+		mergedSlot !== undefined && mergedSlot.spec.key === "quote" && mergedSlot.spec.priority === -1,
+		JSON.stringify(mergedSlot?.spec)
+	);
+	check(
+		"the merge decision needs chat, the official handler and our slot",
+		testing.mergeOfficialBarFor(true, true, true, "chat") === true &&
+			testing.mergeOfficialBarFor(true, true, true, "preview") === false &&
+			testing.mergeOfficialBarFor(true, false, true, "chat") === false &&
+			testing.mergeOfficialBarFor(true, true, false, "chat") === false &&
+			testing.mergeOfficialBarFor(false, true, true, "chat") === false,
+		JSON.stringify([
+			testing.mergeOfficialBarFor(true, true, true, "chat"),
+			testing.mergeOfficialBarFor(true, true, true, "preview"),
+			testing.mergeOfficialBarFor(true, false, true, "chat"),
+			testing.mergeOfficialBarFor(true, true, false, "chat"),
+			testing.mergeOfficialBarFor(false, true, true, "chat")
+		])
+	);
+
+	const mergeLabels = { quoteText: "引用文本", comment: "评论", addToChat: "添加到对话", sideChat: "侧边对话" };
+	const quoteCalls = [];
+	let mergeDismissed = 0;
+	let mergeCleared = 0;
+	const mergeRow = mergedSlot.Component({
+		readText: () => "官方引用的原文",
+		inputActions: { insertQuote(text) { quoteCalls.push(text); return true; } },
+		clearSelection: () => { mergeCleared += 1; },
+		dismiss: () => { mergeDismissed += 1; },
+		t: (key) => mergeLabels[key] ?? key
+	});
+	const mergeButtons = (mergeRow?.props?.children ?? []).filter((child) => child?.props?.["data-dshq-action"]);
+	testing.setConfig({ mergeOfficialBar: false });
+	const mergeOffRow = mergedSlot.Component({
+		readText: () => "官方引用的原文",
+		inputActions: { insertQuote: () => true },
+		t: (key) => mergeLabels[key] ?? key
+	});
+	const mergeOffButtons = (mergeOffRow?.props?.children ?? []).filter((child) => child?.props?.["data-dshq-action"]);
+	testing.setConfig({ mergeOfficialBar: true });
+	const offOnlyQuote = mergeOffButtons.length === 1 && mergeOffButtons[0]?.props["data-dshq-action"] === "quote";
+	check(
+		"the merged row carries the official quote cell and our actions",
+		mergeButtons.length >= 3 &&
+			mergeButtons[0]?.props["data-dshq-action"] === "quote" &&
+			mergeButtons[1]?.props["data-dshq-action"] === "comment" &&
+			mergeButtons[2]?.props["data-dshq-action"] === "add" &&
+			(mergeButtons.length === 3 || mergeButtons[3]?.props["data-dshq-action"] === "sidechat") &&
+			offOnlyQuote,
+		JSON.stringify({
+			on: mergeButtons.map((node) => node?.props?.["data-dshq-action"]),
+			off: mergeOffButtons.map((node) => node?.props?.["data-dshq-action"])
+		})
+	);
+	mergeButtons[0]?.props.onClick();
+	check(
+		"the merged quote cell keeps the official insertQuote/clear/dismiss behaviour",
+		quoteCalls.length === 1 && quoteCalls[0] === "官方引用的原文" && mergeCleared === 1 && mergeDismissed === 1,
+		JSON.stringify({ quoteCalls, mergeCleared, mergeDismissed })
+	);
+
+	// A live chat selection is armed for the host row, not painted by our bar —
+	// but only while the official `quote` handler is first in dispatch order.
+	uiConversationStub = { interactions: { getSnapshot: () => ["quote"] } };
+	const mergePane = pane("session-merged", "合并浮层的选中原文");
+	selectIn(mergePane.run, "合并浮层的选中原文");
+	const mergedHidden = barOf()?.dataset.visible !== "true";
+	uiConversationStub = { interactions: { getSnapshot: () => ["other", "quote"] } };
+	const otherPane = pane("session-merged-other", "另一个入口先赢");
+	selectIn(otherPane.run, "另一个入口先赢");
+	const fallbackShown = barOf()?.dataset.visible === "true";
+	uiConversationStub = { interactions: { getSnapshot: () => ["quote"] } };
+	selectIn(mergePane.run, "合并浮层的选中原文");
+	check(
+		"a chat selection stays in the host surface unless another handler wins dispatch",
+		mergedHidden === true && fallbackShown === true,
+		JSON.stringify({ mergedHidden, fallbackShown })
+	);
+	const beforeComment = mergeDismissed;
+	mergeButtons[1]?.props.onClick();
+	check(
+		"a merged action opens our comment box on the same selection",
+		barOf()?.dataset.visible === "true" &&
+			barOf()?.querySelector(".dshq-quote-input")?.value === "合并浮层的选中原文" &&
+			mergeDismissed === beforeComment + 1,
+		JSON.stringify({
+			visible: barOf()?.dataset.visible,
+			quote: barOf()?.querySelector(".dshq-quote-input")?.value,
+			dismissed: mergeDismissed
+		})
+	);
+	uiConversationStub = null;
+	dom.document.selection = null;
+	dom.document.dispatch("keydown", { key: "Escape", isComposing: false, target: mergePane.run });
 }
 
 /* ------------------------------------------------------------------ *
@@ -3803,7 +3907,7 @@ try {
 	const defaults = testing.config();
 	check(
 		"the switches start at their defaults",
-		defaults.minChars === 1 && defaults.maxQuoteChars === 4000 && defaults.replyByDefault === false && defaults.attribution === true && defaults.highlight === true,
+		defaults.minChars === 1 && defaults.maxQuoteChars === 4000 && defaults.replyByDefault === false && defaults.attribution === true && defaults.highlight === true && defaults.mergeOfficialBar === true,
 		JSON.stringify(defaults)
 	);
 	const patched = testing.setConfig({ minChars: 12, maxQuoteChars: "not a number", attribution: false, unknownKey: 1 });
@@ -4017,6 +4121,124 @@ try {
 	);
 	card.remove();
 	testing.syncDraftBars();
+}
+
+/* ------------------------------------------------------------------ *
+ * 回车落点 — a quote hands the caret back inside the last line, and never
+ * rewrites a selection an input method is still composing
+ * ------------------------------------------------------------------ */
+
+{
+	for (const old of Array.from(dom.document.querySelectorAll("[data-composer-card]"))) old.remove();
+	const caretCard = dom.document.createElement("div");
+	caretCard.setAttribute("data-composer-card", "");
+	const caretEditor = dom.document.createElement("div");
+	caretEditor.setAttribute("data-composer-input", "");
+	caretEditor.setAttribute("contenteditable", "true");
+	const firstLine = dom.document.createElement("p");
+	firstLine.append(dom.document.createTextNode("第一段"));
+	const lastLine = dom.document.createElement("p");
+	lastLine.append(dom.document.createTextNode("最后一段"));
+	caretEditor.append(firstLine, lastLine);
+	caretCard.append(caretEditor);
+	// Prepend so `composerEditor()`'s document-wide lookup finds this composer,
+	// not one a previous test left behind.
+	dom.document.body.insertBefore(caretCard, dom.document.body.firstChild);
+	shells.set("session-caret", {
+		insertReference() { return true; }
+	});
+	const caretOverlay = registered.find((entry) => entry.spec.name === "conversation.input.overlay");
+	if (caretOverlay !== undefined) {
+		caretOverlay.Component({ sessionId: "session-caret", inputActions: { captureInsertion: () => ({ draftRev: 1 }) } });
+	}
+	let placed = null;
+	dom.document.selection = {
+		isCollapsed: true,
+		rangeCount: 0,
+		removeAllRanges() {},
+		addRange(range) { placed = range; }
+	};
+	const caretEntry = {
+		actions: () => ({
+			captureInsertion: () => ({ start: 0, end: 0, draftRev: 1 }),
+			insertText: () => true
+		})
+	};
+	const caretInserted = testing.insertChip(caretEntry, "session-caret", "落点引用", "", false, {});
+	check(
+		"the caret lands inside the last line, not on the editor's root boundary",
+		caretInserted === true && placed !== null && placed.start !== null && placed.start.node === lastLine,
+		JSON.stringify({ inserted: caretInserted, node: placed === null ? null : placed.start === null ? null : placed.start.node === lastLine ? "last-line" : "other", offset: placed === null || placed.start === null ? null : placed.start.offset })
+	);
+	check(
+		"the caret sits at the end of that line",
+		placed !== null && placed.start !== null && placed.start.offset === lastLine.childNodes.length,
+		JSON.stringify(placed === null || placed.start === null ? null : { offset: placed.start.offset, expected: lastLine.childNodes.length })
+	);
+	// A live composition owns the selection: the insertion must focus the
+	// composer but leave the range alone, or the IME state strands on the editor
+	// and the host treats every later Enter as a composing keystroke (line break,
+	// no submit).
+	placed = null;
+	caretEditor.setAttribute("data-composer-composing", "");
+	const composedInserted = testing.insertChip(caretEntry, "session-caret", "组合中的引用", "", false, {});
+	check(
+		"a live composition keeps its own selection and still gets the focus",
+		composedInserted === true && placed === null && dom.document.activeElement === caretEditor,
+		JSON.stringify({ inserted: composedInserted, placed: placed === null, focused: dom.document.activeElement === caretEditor })
+	);
+	caretEditor.removeAttribute("data-composer-composing");
+	caretCard.remove();
+	dom.document.selection = null;
+}
+
+/* ------------------------------------------------------------------ *
+ * 评论框回车 — committing leaves the keydown before the caret moves
+ * ------------------------------------------------------------------ */
+
+{
+	const overlay = registered.find((entry) => entry.spec.name === "conversation.input.overlay");
+	const enterInsertions = [];
+	shells.set("session-enter-ime", {
+		insertReference(attachment) {
+			enterInsertions.push(attachment);
+			return true;
+		}
+	});
+	if (overlay !== undefined) {
+		overlay.Component({ sessionId: "session-enter-ime", inputActions: { captureInsertion: () => ({ draftRev: 2 }) } });
+	}
+	testing.openCommentFor("回车提交的引用", "session-enter-ime", null, null);
+	const enterBar = dom.document.getElementById("dsh-quote-bar");
+	const enterComment = enterBar?.querySelector(".dshq-comment-input");
+	enterComment.value = "回车提交的评论";
+	enterComment.dispatch("input", {});
+	enterComment.focus();
+	let prevented = false;
+	const enterEvent = {
+		key: "Enter",
+		isComposing: false,
+		shiftKey: false,
+		metaKey: false,
+		ctrlKey: false,
+		altKey: false,
+		preventDefault() { prevented = true; },
+		stopPropagation() {}
+	};
+	enterComment.dispatch("keydown", enterEvent);
+	// A held Enter must not queue a second chip behind the first deferred commit.
+	enterComment.dispatch("keydown", enterEvent);
+	check(
+		"Enter in the comment box leaves the field before anything is inserted",
+		prevented === true && enterInsertions.length === 0 && dom.document.activeElement === null,
+		JSON.stringify({ prevented, insertions: enterInsertions.length, blurred: dom.document.activeElement === null })
+	);
+	await wait(0);
+	check(
+		"the commit lands on the next task, once",
+		enterInsertions.length === 1,
+		JSON.stringify(enterInsertions.length)
+	);
 }
 
 /* ------------------------------------------------------------------ *

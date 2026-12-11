@@ -19,8 +19,8 @@
 
 ## 简介
 
-- 中文：在 DSH 的对话、文件预览、终端或 diff 里选中文字，浮出「评论 / 添加到对话 / 侧边对话」。引用以原生芯片进输入框，评论与引用在同一颗芯片里；发送后留下高亮与序号，能跳回原文；右侧栏有可搜索、可导出 Markdown/JSON、带状态与标签的引用清单；侧边线程结论可写回主会话草稿；模型可按「引用N」逐条回应。代码引用带 `path#Lx-Ly` 与围栏，模型能直接定位。
-- English: Select text in the transcript, a file preview, the terminal, or a diff and choose Comment, Add to chat, or Side chat. A quote becomes a native composer chip with its comment in the same node; after sending it leaves a source highlight and ordinal, jumps back, and joins a searchable review list with Markdown/JSON export, status, and tags. Code quotes carry `path#Lx-Ly` and a fence; replies can answer each quote by number.
+- 中文：在 DSH 的对话、文件预览、终端或 diff 里选中文字，浮出「评论 / 添加到对话 / 侧边对话」；对话正文默认并入官方「引用文本」浮层，不再另起一条。引用以原生芯片进输入框，评论与引用在同一颗芯片里；发送后留下高亮与序号，能跳回原文；右侧栏有可搜索、可导出 Markdown/JSON、带状态与标签的引用清单；侧边线程结论可写回主会话草稿；模型可按「引用N」逐条回应。代码引用带 `path#Lx-Ly` 与围栏，模型能直接定位。
+- English: Select text in the transcript, a file preview, the terminal, or a diff and choose Comment, Add to chat, or Side chat. In the chat body the actions merge into the official **Quote text** surface instead of opening a second bar. A quote becomes a native composer chip with its comment in the same node; after sending it leaves a source highlight and ordinal, jumps back, and joins a searchable review list with Markdown/JSON export, status, and tags. Code quotes carry `path#Lx-Ly` and a fence; replies can answer each quote by number.
 
 ## 标签
 
@@ -143,4 +143,4 @@ https://github.com/BangBang-03/dsh-client-ui-quote/tree/main/docs/screenshots �
 
 ## 已复核
 
-`npm test` **828 组**离线断言（check 12 + capsule 589 + panel 176 + host 51）；真浏览器（1600×2000 视口）51/51；隔离 DSH web 实例中工作区 link 与 npm 包均加载成功，`__dshQuote` 可用、`conversation` / `inputTriggers` / `sidebarRight` / `sidebarRightTabs` 可见、`probe().nativeSideChat === true`；`npm pack --dry-run` 包含 README、四张截图、GIF 与 `docs/*.md`（`submission/` 与工作稿不进包）。真实窗口的四条交互路径仍需人工点击（聚合条编辑、回合尾按钮、打开文件与行范围、JSON 导出）。
+`npm test` **839 组**离线断言（check 12 + capsule 600 + panel 176 + host 51）；真浏览器（1600×2000 视口）51/51；隔离 DSH web 实例中工作区 link 与 npm 包均加载成功，`__dshQuote` 可用、`conversation` / `inputTriggers` / `sidebarRight` / `sidebarRightTabs` 可见、`probe().nativeSideChat === true`；`npm pack --dry-run` 包含 README、四张截图、GIF 与 `docs/*.md`（`submission/` 与工作稿不进包）。真实窗口的四条交互路径仍需人工点击（聚合条编辑、回合尾按钮、打开文件与行范围、JSON 导出）。

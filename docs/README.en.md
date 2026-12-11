@@ -19,7 +19,7 @@
 
 | Floating bar | Comment: quote and comment are both editable |
 | --- | --- |
-| ![The bar under the selection: Comment / Add to chat / Side chat](screenshots/bar.png) | ![Comment box: the quoted text and the comment each have their own field](screenshots/comment.png) |
+| ![The quote surface when the official bar is unavailable; in merged mode the same actions follow the official Quote text cell](screenshots/bar.png) | ![Comment box: the quoted text and the comment each have their own field](screenshots/comment.png) |
 
 | Sent capsule + hover card | The Quote list page in the right sidebar |
 | --- | --- |
@@ -35,7 +35,7 @@ Asset notes: [`screenshots/README.md`](screenshots/README.md).
 
 | Capability | What it does |
 | --- | --- |
-| **Floating bar** | Comment / Add to chat / Side chat under the selection, positioned against it, colours sampled from the host, light and dark themes both fine. Copy follows the UI language (zh / en / ru). |
+| **Floating bar** | In the chat body the actions merge into the host's official **Quote text** surface (key `quote`, priority -1); when that surface is unavailable, `message-quotes` is disabled, or `mergeOfficialBar:false`, our own bar returns. File preview / terminal / diff always use our bar. It sits against the selection, samples the host palette, and follows the UI language (zh / en / ru). |
 | **Comment** | The bar turns into a comment box in place: the quoted text and the comment each get an editable field; `Enter` submits, `Esc` closes, an empty half disables confirm; optional **Ask for per-quote replies**. |
 | **Add to chat** | The quote goes to the top of the draft, text you had already typed continues on a new line, caret at the end. |
 | **Side chat** | Writes the quote into one independent side thread per main session. By default the host half builds a hidden `origin: "subagent"` child session with one implicit context message; if the host half is unavailable it falls back to `sessions.fork`, and `sideChatBackend: "better"` prefers dsh-better-sidebar. **No backend sends anything.** |
@@ -64,7 +64,7 @@ For development use `dsh plugin --profile desktop add link:<clone-path>` so a re
 | --- | --- |
 | `lib/` | The two entry points: `client.js` holds every client feature, `index.js` is the host half that only creates hidden side threads. See [`../lib/README.md`](../lib/README.md). |
 | `locale/` | Plugin-card metadata for zh / en / ru; in-plugin strings live in the dictionaries inside `client.js`. See [`../locale/README.md`](../locale/README.md). |
-| `test/` | Four offline suites (828 assertions), the DOM shim and the real-browser page. See [`../test/README.md`](../test/README.md). |
+| `test/` | Four offline suites (839 assertions), the DOM shim and the real-browser page. See [`../test/README.md`](../test/README.md). |
 | `docs/` | Design, testing, release, distribution and this English page. See [`README.md`](README.md). |
 | `docs/screenshots/` | Screenshots and the carousel GIF used above. See [`screenshots/README.md`](screenshots/README.md). |
 | `submission/` | Marketplace submission metadata. See [`../submission/README.md`](../submission/README.md). |
@@ -83,6 +83,7 @@ Switches live in local `localStorage` under `dsh-client-ui-quote:v1:config`; key
 | `attribution` | `true` | Whether the readable source head (`from turn N · assistant`) goes into the wire format. |
 | `highlight` | `true` | Draw the source-side highlight. |
 | `keepHighlight` | `false` | Keep the highlight and ordinal after the turn's reply completes (coordinates always survive). |
+| `mergeOfficialBar` | `true` | Merge chat-text selection actions into the official **Quote text** surface; falls back to our own bar when that surface is unavailable, the official plugin is disabled, or this switch is off. File preview / terminal / diff selections always use our bar. |
 | `sideChatBackend` | `"native"` | `"native"` prefers the host half's hidden thread, `"better"` prefers dsh-better-sidebar; neither requires better-sidebar. |
 | `language` | `"auto"` | `"auto"` follows the host, or pin `"zh"` / `"en"` / `"ru"`. |
 
@@ -92,10 +93,10 @@ Debug handle `window.__dshQuote`: `config()`, `setConfig({...})`, `state()` and 
 
 ```bash
 node --check lib/client.js
-npm test          # check + capsule + panel + host, 828 assertions
+npm test          # check + capsule + panel + host, 839 assertions
 ```
 
-**828 assertions** (check 12 + capsule 589 + panel 176 + host 51) must be green; `.github/workflows/test.yml` runs them on Node 18 / 20 / 22 for every push and PR, and the real-browser page `test/capsule.html` has 51 more. Details in [`testing.md`](testing.md).
+**839 assertions** (check 12 + capsule 600 + panel 176 + host 51) must be green; `.github/workflows/test.yml` runs them on Node 18 / 20 / 22 for every push and PR, and the real-browser page `test/capsule.html` has 51 more. Details in [`testing.md`](testing.md).
 
 ## Compatibility
 
@@ -114,7 +115,7 @@ npm test          # check + capsule + panel + host, 828 assertions
 
 - **DSH compatibility is an open range**: `engines.dsh` is `>=0.2.0-rc.2`, a lower bound only (source-checked on 0.2.2-rc.5). When the host changes internal interfaces the plugin degrades silently — after an upgrade run `npm test` and one side-chat probe. **Never add an upper bound**; the next rc would disable the plugin outright.
 - **Host internal contracts** (first measured on app.asar 0.2.1-rc.3, source-checked on 0.2.2-rc.5): the client relies on `conversation.input.overlay`, `inputTriggers.registerSource`, `insertReference` / `consumeToken`, scoped `slash/input-insert-reference`, `sessions.fork` / `sessions.retain`, `sidebarRightTabs` / `sidebarRight.openResource`, `reference-chip` and `conversation.chat.turnTail`; the host half relies on `webServer.register` / `connection.requestRejection` / `agents.create` / `subagent/descriptor` v3. Anything missing degrades along the fallback chain instead of breaking the plugin.
-- **Relationship with the official `dsh-message-quotes`**: DSH 0.2.2 ships a native **Quote text** selection action and blockquote presentation. Native quotes stay owned by the host — the plugin never wraps them twice; our own quotes (with `❝`) are still recognised as capsules inside the host's decoded `[data-quote-preview]`. On 0.2.2-rc.5 that surface can also carry a summary label and a remove control; the plugin reads only the inner `[data-quote-preview-text]` span, so that chrome is never mistaken for the excerpt, and it hides its own bar when the host hides the native action for a non-continuable subagent. A native quote carries no coordinate, so it does not take part in source highlights or jump-back. Both selection entry points can appear: the host offers a plain quote, while our bar adds comment / add-to-chat / side-chat and coordinates. They are not merged into one UI.
+- **Relationship with the official `dsh-message-quotes`**: DSH 0.2.2 ships a native **Quote text** selection action and blockquote presentation. Native quotes stay owned by the host — the plugin never wraps them twice; our own quotes (with `❝`) are still recognised as capsules inside the host's decoded `[data-quote-preview]`. On 0.2.2-rc.5 that surface can also carry a summary label and a remove control; the plugin reads only the inner `[data-quote-preview-text]` span, so that chrome is never mistaken for the excerpt, and it hides its own bar when the host hides the native action for a non-continuable subagent. In the chat body the two entry points are merged by default (source-checked on 0.2.2-rc.5): the plugin shadows the official cell at key `quote`, priority -1, repaints the official **Quote text** action, and appends comment / add-to-chat / side-chat. When the official surface is unavailable, `dsh-message-quotes` is disabled, or `mergeOfficialBar: false`, our own bar returns; file preview / terminal / diff selections always use it. A native quote carries no coordinate, so it does not take part in source highlights or jump-back.
 - **The hidden-thread seed shape is a hard contract**: one closed turn (`turn/start` → `step/start` → empty `system/message` head → implicit context → `step/end` → `turn/end`) plus `subagent/descriptor`; the first surface node must be the system head and the descriptor must come after the inheritance cut, or history cannot load (`subagent/not-resumable`). A shape version stamp keeps the client reusing only threads it created.
 - **Revise is append-only**: DSH's transcript cannot be edited in place, so revising sends a new quote and marks the old capsule **Revised** (local `localStorage`, keyed by `ref + quote text`, cap 60).
 - **The wire format only grows**: `> ❝ …` / `> ❞ …` / `> ※ 指令：…` / `> ※ 引自第 N 轮 · 助手 │q1:…`. Marker-shaped body lines are escaped; old messages without the escape layer still parse. Code quotes are recognised by the opening fence, which must be paired with a closing one.

@@ -20,7 +20,7 @@
 
 | 划词浮层 | 评论：引用与评论各一格，都能改 |
 | --- | --- |
-| ![选中文字后浮出「评论 / 添加到对话 / 侧边对话」，位置贴着选区](docs/screenshots/bar.png) | ![评论框：引用正文与评论分开可编辑，可勾选「让模型逐条回应」](docs/screenshots/comment.png) |
+| ![选中文字后的引用浮层（官方浮层不可用时的回退形态；合并态在官方「引用文本」按钮后追加这三项）](docs/screenshots/bar.png) | ![评论框：引用正文与评论分开可编辑，可勾选「让模型逐条回应」](docs/screenshots/comment.png) |
 
 | 发送后的胶囊 + 悬停卡片 | 右侧栏的「引用清单」页 |
 | --- | --- |
@@ -36,7 +36,7 @@
 
 | 能力 | 行为 |
 | --- | --- |
-| **划词浮层** | 选区下方浮出「评论 / 添加到对话 / 侧边对话」，贴选区摆放，配色从宿主取样、深浅主题都适配；文案随界面语言（zh / en / ru）。 |
+| **划词浮层** | 对话正文默认并入官方「引用文本」浮层（同 key `quote`、`priority:-1` 接管），在官方按钮后追加「评论 / 添加到对话 / 侧边对话」；官方浮层不可用或 `mergeOfficialBar:false` 时回退自己的浮条，文件预览 / 终端 / diff 始终用自己的浮条。贴选区摆放，配色从宿主取样、深浅主题都适配；文案随界面语言（zh / en / ru）。 |
 | **评论** | 浮层就地变评论框：引用正文与评论各一格、都能改；`Enter` 提交、`Esc` 关闭、空内容禁用确认；可选「让模型逐条回应」。 |
 | **添加到对话** | 引用落到草稿最上方，输入框里已有的文字另起一行接在下面，光标停在末尾。 |
 | **侧边对话** | 引用写进一条独立侧边线程的草稿。默认由宿主半建隐藏子会话（`origin: "subagent"`，不在会话列表）并注入一条隐性上下文；宿主半不可用退回 `sessions.fork`；`sideChatBackend: "better"` 时优先 dsh-better-sidebar。三种后端都**不发送**，一条主会话只开一条线程。 |
@@ -67,7 +67,7 @@ dsh plugin --profile desktop add dsh-client-ui-quote
 | --- | --- |
 | `lib/` | 插件两个出口：`client.js` 承载客户端全部功能，`index.js` 是宿主半、只做隐藏侧聊线程。见 [`lib/README.md`](lib/README.md)。 |
 | `locale/` | 插件页卡片的 zh / en / ru 元数据；界面词条在 `client.js` 的词典里。见 [`locale/README.md`](locale/README.md)。 |
-| `test/` | 四套离线断言（828 组）、DOM 垫片与真浏览器版。见 [`test/README.md`](test/README.md)。 |
+| `test/` | 四套离线断言（839 组）、DOM 垫片与真浏览器版。见 [`test/README.md`](test/README.md)。 |
 | `docs/` | 设计、自检、发布、市场材料与英文版。见 [`docs/README.md`](docs/README.md)。 |
 | `docs/screenshots/` | 本页「界面」一节用到的截图与轮播 GIF。见 [`docs/screenshots/README.md`](docs/screenshots/README.md)。 |
 | `submission/` | 插件市场投稿条目。见 [`submission/README.md`](submission/README.md)。 |
@@ -86,6 +86,7 @@ dsh plugin --profile desktop add dsh-client-ui-quote
 | `attribution` | `true` | 是否把可读来源头（`引自第 N 轮 · 助手`）写进线格式。 |
 | `highlight` | `true` | 是否绘制原文侧高亮。 |
 | `keepHighlight` | `false` | 回合结束后是否保留高亮与序号（坐标始终保留）。 |
+| `mergeOfficialBar` | `true` | 对话正文的划词动作并入官方「引用文本」浮层；官方浮层不可用、插件被停用或关闭此项时回退自己的浮条（文件预览 / 终端 / diff 始终用自己的浮条）。 |
 | `sideChatBackend` | `"native"` | 侧边对话后端：`"native"` 优先宿主半隐藏线程，`"better"` 优先 dsh-better-sidebar；两者都不要求安装 better-sidebar。 |
 | `language` | `"auto"` | `"auto"` 跟随宿主，或固定 `"zh"` / `"en"` / `"ru"`。 |
 
@@ -95,10 +96,10 @@ dsh plugin --profile desktop add dsh-client-ui-quote
 
 ```bash
 node --check lib/client.js
-npm test          # check + capsule + panel + host，828 组
+npm test          # check + capsule + panel + host，839 组
 ```
 
-合计 **828 组**（check 12 + capsule 589 + panel 176 + host 51），`npm test` 全绿；`.github/workflows/test.yml` 在每次 push / PR 上用 Node 18/20/22 各跑一遍。真浏览器版 `test/capsule.html` 共 51 项。四套断言各自覆盖什么、怎么跑、坑在哪，见 [`docs/testing.md`](docs/testing.md)。
+合计 **839 组**（check 12 + capsule 600 + panel 176 + host 51），`npm test` 全绿；`.github/workflows/test.yml` 在每次 push / PR 上用 Node 18/20/22 各跑一遍。真浏览器版 `test/capsule.html` 共 51 项。四套断言各自覆盖什么、怎么跑、坑在哪，见 [`docs/testing.md`](docs/testing.md)。
 
 ## 兼容性
 
@@ -118,7 +119,7 @@ npm test          # check + capsule + panel + host，828 组
 
 - **DSH 兼容是开区间**：`engines.dsh` 为 `>=0.2.0-rc.2`，只有下限（0.2.2-rc.5 源码核对）。宿主改内部接口时表现为静默降级，升级后请跑 `npm test` 与一次侧聊探针；**不要写上界**，否则下一次 rc 会被 DSH 直接禁用。
 - **依赖宿主内部契约**（app.asar 0.2.1-rc.3 首次实测、0.2.2-rc.5 源码核对）：客户端依赖 `conversation.input.overlay`、`inputTriggers.registerSource`、`insertReference` / `consumeToken`、scoped `slash/input-insert-reference`、`sessions.fork` / `sessions.retain`、`sidebarRightTabs` / `sidebarRight.openResource`、`reference-chip`、`conversation.chat.turnTail`；宿主半依赖 `webServer.register` / `connection.requestRejection` / `agents.create` / `subagent/descriptor` v3。缺哪一项就按回退链降级，不会让插件整体挂掉。
-- **与官方 `dsh-message-quotes` 的关系**：DSH 0.2.2 自带「引用文本」选区和 blockquote 展示。官方引用由宿主渲染，本插件不二次包装；我们自己发出的引用（带 `❝`）在官方解码后的 `[data-quote-preview]` 里仍会被识别成胶囊。0.2.2-rc.5 的 `QuotePreview` 在带 summary / removal 时会同时渲染摘要 label 和移除按钮，本插件优先读内层 `[data-quote-preview-text]`，不会把 chrome 当正文；宿主在不可继续的子代理里隐藏官方引用动作时，本插件也不弹浮层。官方那条只带原文、不带坐标，因此不参与原文高亮与跳回。选区上两个入口并存：官方是单一纯引用，我们的浮层带评论 / 添加到对话 / 侧边对话与坐标；目前没有把两个入口合并成一套 UI。
+- **与官方 `dsh-message-quotes` 的关系**：DSH 0.2.2 自带「引用文本」选区和 blockquote 展示。官方引用由宿主渲染，本插件不二次包装；我们自己发出的引用（带 `❝`）在官方解码后的 `[data-quote-preview]` 里仍会被识别成胶囊。0.2.2-rc.5 的 `QuotePreview` 在带 summary / removal 时会同时渲染摘要 label 和移除按钮，本插件优先读内层 `[data-quote-preview-text]`，不会把 chrome 当正文；宿主在不可继续的子代理里隐藏官方引用动作时，本插件也不弹浮层。对话正文上默认合并成一套 UI：本插件以 key `quote`、priority -1 接管官方浮层（0.2.2-rc.5 的 `dsh-client-ui-chat` / `ui-slots` 源码核对），先复刻官方「引用文本」，再追加评论 / 添加到对话 / 侧边对话；官方浮层不可用、`dsh-message-quotes` 被停用或 `mergeOfficialBar: false` 时回退自己的浮条，文件预览 / 终端 / diff 仍走自己的浮条。官方那条只带原文、不带坐标，因此不参与原文高亮与跳回。
 - **隐藏线程的种子形状是硬契约**：一个收口回合（`turn/start` → `step/start` → 空 `system/message` 头 → 隐性上下文 → `step/end` → `turn/end`）+ `subagent/descriptor`；第一个 surface 节点必须是 system 头，descriptor 必须排在继承切点之后，否则历史打不开（`subagent/not-resumable`）。客户端用形状版本戳只复用自己建过的线程，旧线程点一次即重建。
 - **「改这条引用」是追加，不是原地编辑**：DSH 的 transcript 只追加、没有编辑 API；修订发出一条新引用，旧胶囊挂 `已修订`（本机 `localStorage`，按 `ref + 原文` 归一键，上限 60 条）。
 - **线格式只增不改**：`> ❝ …` / `> ❞ …` / `> ※ 指令：…` / `> ※ 引自第 N 轮 · 助手 │q1:…`；标记形状的正文会转义，旧消息没有转义层仍按旧规则读。代码引用靠首行围栏识别，收尾围栏必须成对。

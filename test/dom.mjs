@@ -364,6 +364,17 @@ class ShimRange {
 		this.end = { node, offset };
 	}
 
+	selectNodeContents(node) {
+		this.start = { node, offset: 0 };
+		this.end = { node, offset: node.childNodes.length };
+	}
+
+	collapse(toStart) {
+		const point = toStart === true ? this.start : this.end;
+		this.start = point;
+		this.end = point;
+	}
+
 	getClientRects() {
 		return [{ left: 10, top: 20, right: 130, bottom: 36, width: 120, height: 16 }];
 	}

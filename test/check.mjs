@@ -94,7 +94,7 @@ const ctx = {
 	},
 	slots: {
 		inject(name, factory) {
-			if (name !== "conversation.input.overlay" && name !== "conversation.chat.turnTail") throw new Error("unexpected slot: " + name);
+			if (name !== "conversation.input.overlay" && name !== "conversation.chat.turnTail" && name !== "conversation.chat.text-interaction") throw new Error("unexpected slot: " + name);
 			factory();
 			return () => {};
 		},
@@ -108,7 +108,7 @@ const ctx = {
 exports_.apply(ctx);
 exports_.apply(ctx); // idempotent re-apply must not throw
 
-if (registered.length !== 4) throw new Error("expected 4 registrations, got " + registered.length);
+if (registered.length !== 6) throw new Error("expected 6 registrations, got " + registered.length);
 const entry = registered[0];
 if (entry.slotSpec.name !== "conversation.input.overlay") throw new Error("wrong slot");
 if (entry.slotSpec.id !== "quote-selection") throw new Error("wrong entry id");
@@ -116,7 +116,11 @@ if (typeof entry.Component !== "function") throw new Error("component is not a f
 if (entry.Component({ sessionId: "s1", inputActions: {}, t: (k) => k }) !== null) {
 	throw new Error("component must render nothing");
 }
-const turnEntry = registered[1];
+const mergedEntry = registered[1];
+if (mergedEntry.slotSpec.name !== "conversation.chat.text-interaction") throw new Error("wrong merged slot");
+if (mergedEntry.slotSpec.key !== "quote" || mergedEntry.slotSpec.priority !== -1) throw new Error("wrong merged slot cell");
+if (typeof mergedEntry.Component !== "function") throw new Error("merged component is not a function");
+const turnEntry = registered[2];
 if (turnEntry.slotSpec.name !== "conversation.chat.turnTail") throw new Error("wrong turn tail slot");
 if (turnEntry.slotSpec.id !== "ui-quote.turn") throw new Error("wrong turn tail entry id");
 if (typeof turnEntry.Component !== "function") throw new Error("turn tail component is not a function");
